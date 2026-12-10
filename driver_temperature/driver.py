@@ -1,4 +1,4 @@
-"""Publish loop: read every temperature sensor -> renewvan/temperature/<id>/<property>.
+"""Publish loop: read every temperature sensor -> renewvan/entity/temperature/<id>/<property>.
 
 Sensing driver (it owns the reads, like driver-tank), shaped per
 hub/schema/temperature.schema.json.
@@ -9,7 +9,7 @@ Live fields (republished every poll):
 - temperature_c (only when status == ok), status
 
 User-editable identity: `name` and `unit` accept a JSON-string payload on
-renewvan/temperature/<id>/<field>/set (unretained, driver-tank's last_inspected_at
+renewvan/entity/temperature/<id>/<field>/set (unretained, driver-tank's last_inspected_at
 pattern). A valid edit is persisted to state/<id>.json -- install-local runtime
 state, never written back into config.ini -- and republished retained. On the
 next start the persisted value wins over the config.ini default.
@@ -43,7 +43,7 @@ from driver_temperature.sensors import (
 logger = logging.getLogger(__name__)
 
 # This Driver's key: its repo name minus `driver-`; equals the `driver` value on every
-# instance and the renewvan/<key>/info segment (see manifest.json).
+# instance and the renewvan/driver/<key>/info segment (see manifest.json).
 DRIVER_KEY = "temperature"
 
 
@@ -61,7 +61,7 @@ class Sensor:
 
 
 def _topic(sensor_id: str, prop: str) -> str:
-    return f"renewvan/temperature/{sensor_id}/{prop}"
+    return f"renewvan/entity/temperature/{sensor_id}/{prop}"
 
 
 # --- state persistence -----------------------------------------------------

@@ -15,7 +15,7 @@ The `<id>` topic segment. The `[sensor.<id>]` section name for a configured prob
 _Avoid_: Name (the editable display label), serial (the hardware identity, which can be re-mapped to a new id).
 
 **Driver**:
-This software, the publisher of the `temperature` entity. Its key is `temperature` (repo name minus `driver-`), equal to the `renewvan/temperature/info` segment and to the retained `driver` field it publishes on every sensor instance so consumers know which Driver owns the instance.
+This software, the publisher of the `temperature` entity. Its key is `temperature` (repo name minus `driver-`), equal to the `renewvan/driver/temperature/info` segment and to the retained `driver` field it publishes on every sensor instance so consumers know which Driver owns the instance.
 _Avoid_: Device (the 1-Wire probe is hardware; the software is the Driver).
 
 **Serial**:

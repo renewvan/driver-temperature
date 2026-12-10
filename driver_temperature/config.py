@@ -37,7 +37,7 @@ class MqttConfig:
 class SensorConfig:
     """One configured DS18B20 probe (a [sensor.<id>] section)."""
 
-    id: str  # topic path segment, e.g. renewvan/temperature/<id>/...
+    id: str  # topic path segment, e.g. renewvan/entity/temperature/<id>/...
     serial: str
     name: str  # default label; a dashboard edit persisted in state/ wins
     unit: str  # default display unit, "C" or "F"; same override rule
