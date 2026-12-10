@@ -14,12 +14,12 @@ publisher with LWT (`publisher.py`), publish loop (`driver.py`).
 
 ## Topics published
 
-Retained, under `renewvan/temperature/<id>/`. `<id>` is the `[sensor.<id>]`
+Retained, under `renewvan/entity/temperature/<id>/`. `<id>` is the `[sensor.<id>]`
 section name from `config.ini`; an unconfigured 1-Wire probe is published
 under its serial; the Pi CPU sensor is `cpu`.
 
 **Identity fields** (published at startup, and again after a user edit):
-- `driver` — string, this Driver's key (`"temperature"`), the same slug as `renewvan/temperature/info`; names which Driver owns the instance
+- `driver` — string, this Driver's key (`"temperature"`), the same slug as `renewvan/driver/temperature/info`; names which Driver owns the instance
 - `name` — string, label shown on the dashboard (editable)
 - `unit` — `"C"` / `"F"`, **display preference only** (editable)
 - `source` — `"w1"` (DS18B20) / `"cpu"` (Pi SoC)
@@ -34,8 +34,8 @@ under its serial; the Pi CPU sensor is `cpu`.
   longer on the bus; keeps being polled and recovers on replug)
 
 **Command topics** (unretained, for the dashboard):
-- `renewvan/temperature/<id>/name/set` — payload: JSON string, e.g. `"Galley fridge"`
-- `renewvan/temperature/<id>/unit/set` — payload: `"C"` or `"F"` (any case)
+- `renewvan/entity/temperature/<id>/name/set` — payload: JSON string, e.g. `"Galley fridge"`
+- `renewvan/entity/temperature/<id>/unit/set` — payload: `"C"` or `"F"` (any case)
 
 A valid edit is persisted to `state/<id>.json` and republished retained; it
 then **wins over `config.ini`** on every restart, which only supplies the
@@ -43,9 +43,9 @@ defaults. Invalid payloads are logged and dropped. If the state file cannot
 be written the edit is rejected, so the retained topic never advertises a
 value that would be lost on restart.
 
-**Driver liveness:** `renewvan/temperature/health` — `online`/`offline` via MQTT LWT.
+**Driver liveness:** `renewvan/driver/temperature/health` — `online`/`offline` via MQTT LWT.
 
-**Driver info:** `renewvan/temperature/info` — one retained JSON message
+**Driver info:** `renewvan/driver/temperature/info` — one retained JSON message
 describing this Driver (see [Driver info](#driver-info)). Published on **every
 connect, immediately before `online`**, so a consumer that sees `online`
 always finds info already retained. It is **never cleared**: it stays retained
@@ -195,4 +195,4 @@ The publisher concept was renamed Device → Driver with no compatibility shim:
   sections are unchanged.
 - The release build argument / environment variable is `DRIVER_VERSION` (was `DEVICE_VERSION`).
 - The info payload key is `driver` (was `device`); clear the old retained message once:
-  `mosquitto_pub -r -n -t renewvan/temperature/info`.
+  `mosquitto_pub -r -n -t renewvan/driver/temperature/info`.

@@ -11,6 +11,7 @@ from driver_temperature.driver import (
     handle_set_command,
     poll_once,
     save_state_field,
+    subscribe_set_commands,
 )
 
 GOOD = "72 01 : crc=57 YES\n72 01 t=4200\n"
@@ -57,15 +58,15 @@ def test_poll_publishes_identity_and_live_for_configured_probe(tmp_path: Path) -
     poll_once(pub, config, sensors)
 
     out = pub.latest()
-    p = "renewvan/temperature/fridge/"
+    p = "renewvan/entity/temperature/fridge/"
     assert out[p + "name"] == "Fridge"
     assert out[p + "unit"] == "F"
     assert out[p + "source"] == "w1"
     assert out[p + "serial"] == SERIAL_A
     assert out[p + "temperature_c"] == 4.2  # wire stays Celsius even though unit = F
     assert out[p + "status"] == "ok"
-    assert out["renewvan/temperature/cpu/temperature_c"] == 51.6
-    assert "renewvan/temperature/cpu/serial" not in out
+    assert out["renewvan/entity/temperature/cpu/temperature_c"] == 51.6
+    assert "renewvan/entity/temperature/cpu/serial" not in out
 
 
 def test_every_instance_names_its_driver_with_its_identity(tmp_path: Path) -> None:
@@ -76,8 +77,8 @@ def test_every_instance_names_its_driver_with_its_identity(tmp_path: Path) -> No
     poll_once(pub, config, build_sensors(config))
     out = pub.latest()
     for sensor_id in ("fridge", SERIAL_B, "cpu"):
-        assert out[f"renewvan/temperature/{sensor_id}/driver"] == "temperature"
-        assert out[f"renewvan/temperature/{sensor_id}/name"]  # name untouched alongside it
+        assert out[f"renewvan/entity/temperature/{sensor_id}/driver"] == "temperature"
+        assert out[f"renewvan/entity/temperature/{sensor_id}/name"]  # name untouched alongside it
 
 
 def test_driver_key_matches_manifest_and_is_published_once(tmp_path: Path) -> None:
@@ -89,7 +90,7 @@ def test_driver_key_matches_manifest_and_is_published_once(tmp_path: Path) -> No
     poll_once(pub, config, sensors)
     poll_once(pub, config, sensors)
     topics = [t for t, _ in pub.published]
-    assert topics.count("renewvan/temperature/cpu/driver") == 1
+    assert topics.count("renewvan/entity/temperature/cpu/driver") == 1
 
 
 def test_identity_published_once_live_every_poll(tmp_path: Path) -> None:
@@ -100,8 +101,8 @@ def test_identity_published_once_live_every_poll(tmp_path: Path) -> None:
     poll_once(pub, config, sensors)
     poll_once(pub, config, sensors)
     topics = [t for t, _ in pub.published]
-    assert topics.count(f"renewvan/temperature/{SERIAL_A}/name") == 1
-    assert topics.count(f"renewvan/temperature/{SERIAL_A}/temperature_c") == 2
+    assert topics.count(f"renewvan/entity/temperature/{SERIAL_A}/name") == 1
+    assert topics.count(f"renewvan/entity/temperature/{SERIAL_A}/temperature_c") == 2
 
 
 def test_unconfigured_probe_adopted_with_serial_as_id(tmp_path: Path) -> None:
@@ -119,7 +120,7 @@ def test_missing_w1_overlay_still_serves_cpu(tmp_path: Path) -> None:
     base.rmdir()
     pub = FakePublisher()
     poll_once(pub, config, build_sensors(config))
-    assert pub.latest()["renewvan/temperature/cpu/status"] == "ok"
+    assert pub.latest()["renewvan/entity/temperature/cpu/status"] == "ok"
 
 
 def test_bad_read_publishes_status_and_skips_temperature(tmp_path: Path) -> None:
@@ -128,8 +129,8 @@ def test_bad_read_publishes_status_and_skips_temperature(tmp_path: Path) -> None
     pub = FakePublisher()
     poll_once(pub, config, build_sensors(config))
     out = pub.latest()
-    assert out["renewvan/temperature/fridge/status"] == "no_reading"
-    assert "renewvan/temperature/fridge/temperature_c" not in out
+    assert out["renewvan/entity/temperature/fridge/status"] == "no_reading"
+    assert "renewvan/entity/temperature/fridge/temperature_c" not in out
 
 
 def test_unplugged_probe_reports_disconnected_then_recovers(tmp_path: Path) -> None:
@@ -137,10 +138,10 @@ def test_unplugged_probe_reports_disconnected_then_recovers(tmp_path: Path) -> N
     pub = FakePublisher()
     sensors = build_sensors(config)
     poll_once(pub, config, sensors)
-    assert pub.latest()["renewvan/temperature/fridge/status"] == "disconnected"
+    assert pub.latest()["renewvan/entity/temperature/fridge/status"] == "disconnected"
     make_w1(base, SERIAL_A)
     poll_once(pub, config, sensors)
-    assert pub.latest()["renewvan/temperature/fridge/status"] == "ok"
+    assert pub.latest()["renewvan/entity/temperature/fridge/status"] == "ok"
 
 
 def test_set_unit_persists_republishes_and_survives_restart(tmp_path: Path) -> None:
@@ -149,7 +150,7 @@ def test_set_unit_persists_republishes_and_survives_restart(tmp_path: Path) -> N
     pub = FakePublisher()
     sensors = build_sensors(config)
     handle_set_command(pub, sensors["fridge"], "unit", json.dumps("f"), state)
-    assert pub.latest()["renewvan/temperature/fridge/unit"] == "F"
+    assert pub.latest()["renewvan/entity/temperature/fridge/unit"] == "F"
     # "restart": rebuild from config.ini; persisted edit beats the config default
     assert build_sensors(config)["fridge"].unit == "F"
 
@@ -234,3 +235,18 @@ def test_run_stamps_driver_version_env_into_published_info(tmp_path: Path, monke
         except StopRun:
             pass
         assert _json.loads(captured["info"])["version"] == expected
+
+
+def test_set_commands_subscribe_under_the_entity_kind(tmp_path: Path) -> None:
+    topics: list[str] = []
+
+    class SpyPublisher(FakePublisher):
+        def subscribe(self, topic: str, callback) -> None:
+            topics.append(topic)
+
+    sensor = Sensor(id="fridge", source="w1", serial=SERIAL_A, name="Fridge", unit="C")
+    subscribe_set_commands(SpyPublisher(), sensor, tmp_path)
+    assert topics == [
+        "renewvan/entity/temperature/fridge/name/set",
+        "renewvan/entity/temperature/fridge/unit/set",
+    ]
