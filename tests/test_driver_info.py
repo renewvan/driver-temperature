@@ -6,10 +6,9 @@ from driver_temperature.driver_info import build_info, read_board_serial
 MANIFEST = {
     "driver": "temperature",
     "product": "Test product",
-    "source": "Test source",
     "publishes": ["temperature"],
     "manufacturer": "Acme",
-    "homepage": "https://example.com/driver",
+    "source": "https://example.com/driver",
 }
 
 
